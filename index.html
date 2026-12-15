@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f9">
+    <title>Results Predictor — Campaign Calculator</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #263445;
+        background: #f6f7f9;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --ink: #263445;
+        --muted: #77818d;
+        --line: #e8ebef;
+        --blue: #3564ad;
+        --green: #609844;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        margin: 0;
+        padding: 16px;
+        background: #f6f7f9;
+      }
+
+      button, input, select { font: inherit; }
+
+      .dashboard {
+        display: grid;
+        grid-template-columns: 190px minmax(400px, 1fr) 190px;
+        gap: 14px;
+        width: min(1200px, 100%);
+        margin: 0 auto;
+      }
+
+      .sidebar, .main-column, .summary-column {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .brand {
+        display: flex;
+        min-height: 184px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 17px 8px;
+      }
+
+      .brand-mark { width: 116px; height: 75px; }
+      .brand-name { margin-top: 5px; font-size: 15px; font-weight: 780; letter-spacing: -.5px; }
+      .brand-name span { font-weight: 400; }
+      .brand-caption { margin-top: 1px; color: #68717b; font-size: 9px; letter-spacing: .8px; }
+
+      .card {
+        min-width: 0;
+        border: 1px solid rgba(32, 48, 65, .055);
+        border-radius: 9px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(34, 47, 62, .055);
+      }
+
+      .settings-card { padding: 13px 12px 14px; }
+      .field { display: block; margin-top: 11px; }
+      .field:first-child { margin-top: 0; }
+      .field-label { display: block; margin: 0 0 5px; color: #303b48; font-size: 11px; font-weight: 650; }
+      .control {
+        width: 100%;
+        height: 32px;
+        padding: 0 9px;
+        border: 1px solid #e1e5e9;
+        border-radius: 6px;
+        outline: none;
+        background: #fff;
+        color: #36414e;
+        font-size: 11px;
+        box-shadow: 0 1px 3px rgba(20, 35, 50, .04);
+      }
+      .control:focus { border-color: #6a91c6; box-shadow: 0 0 0 3px rgba(53, 100, 173, .12); }
+      select.control { cursor: pointer; }
+
+      .help-card { padding: 13px 12px 12px; }
+      .help-card h2 { margin: 0 0 9px; font-size: 12px; line-height: 1.5; }
+      .help-card p { margin: 7px 0; color: #65707c; font-size: 10px; line-height: 1.5; }
+      .help-card a { color: #315d9a; font-weight: 650; text-decoration: none; }
+      .credit { padding: 10px 12px; color: #7d8791; font-size: 10px; }
+      .credit strong { color: #315d9a; }
+
+      .chart-card { height: 294px; padding: 13px 14px 9px; }
+      .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .card-heading h1, .card-heading h2 { margin: 0; font-size: 12px; font-weight: 650; }
+      .legend { display: flex; align-items: center; gap: 12px; color: #64707c; font-size: 9px; }
+      .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+      .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+      .legend-dot.blue { background: var(--blue); }
+      #projection-chart { display: block; width: 100%; height: 238px; margin-top: 7px; overflow: visible; }
+      .chart-grid { stroke: #e9edf1; stroke-width: 1; }
+      .chart-axis { fill: #65707c; font-size: 9px; }
+      .chart-bar { fill: #3564ad; }
+      .chart-line { fill: none; stroke: #609844; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .chart-point { fill: #fff; stroke: #609844; stroke-width: 2; }
+
+      .section-title { margin: 1px 0 -3px; font-size: 13px; font-weight: 680; }
+      .input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .input-card { min-height: 77px; padding: 11px 11px 8px; }
+      .input-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .input-title { display: inline-flex; align-items: center; gap: 5px; color: #34404d; font-size: 10px; font-weight: 550; }
+      .info {
+        display: inline-grid;
+        width: 12px;
+        height: 12px;
+        place-items: center;
+        border: 1px solid #b8c0c8;
+        border-radius: 50%;
+        color: #78838e;
+        font-size: 8px;
+        font-weight: 700;
+        cursor: help;
+      }
+      .value-input {
+        width: 62px;
+        height: 22px;
+        padding: 0 5px;
+        border: 1px solid #eef0f2;
+        border-radius: 5px;
+        color: #4a5561;
+        font-size: 10px;
+        text-align: right;
+        box-shadow: 0 1px 3px rgba(20, 35, 50, .05);
+      }
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+      input[type="number"] { -moz-appearance: textfield; }
+      .range {
+        display: block;
+        width: 100%;
+        height: 14px;
+        margin: 5px 0 1px;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+      }
+      .range::-webkit-slider-runnable-track { height: 10px; border-radius: 8px; background: linear-gradient(to right, #609844 var(--fill, 0%), #e7e8e9 var(--fill, 0%)); }
+      .range::-moz-range-track { height: 10px; border-radius: 8px; background: #e7e8e9; }
+      .range::-moz-range-progress { height: 10px; border-radius: 8px; background: #609844; }
+      .range::-webkit-slider-thumb {
+        width: 21px;
+        height: 21px;
+        margin-top: -5.5px;
+        appearance: none;
+        border: 2px solid #3564ad;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 1px 2px rgba(25, 45, 70, .12);
+      }
+      .range::-moz-range-thumb { width: 17px; height: 17px; border: 2px solid #3564ad; border-radius: 50%; background: white; }
+      .range-limits { display: flex; justify-content: space-between; color: #77818b; font-size: 8px; }
+
+      .summary-card { padding: 13px 12px; }
+      .summary-card h2 { margin: 0; font-size: 13px; font-weight: 680; }
+      .summary-caption { margin: 10px 0 12px; color: #65707c; font-size: 11px; }
+      .summary-divider { height: 1px; margin: 0 0 12px; background: #e6e9ec; }
+      .summary-period { margin-bottom: 10px; font-size: 11px; font-weight: 650; }
+      .summary-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 0; color: #66717d; font-size: 10px; }
+      .summary-row output { color: #4b5662; font-size: 10px; font-weight: 650; text-align: right; }
+      .summary-row output.green { color: #609844; }
+      .result-box { margin-top: 10px; padding: 11px 7px; border-radius: 7px; background: #f7f8f9; text-align: center; }
+      .result-box + .result-box { margin-top: 8px; }
+      .result-label { color: #717b86; font-size: 9px; }
+      .result-value { margin-top: 3px; color: #35414e; font-size: 17px; font-weight: 730; letter-spacing: -.4px; }
+      .result-value.negative { color: #bf4b4b; }
+      .result-unit { margin-top: 2px; color: #7a848e; font-size: 9px; }
+      .formula-note { margin: 10px 1px 0; color: #75808a; font-size: 9px; line-height: 1.45; }
+
+      .action-card { padding: 13px 12px; }
+      .action-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 10px; font-weight: 650; }
+      .action-icon { color: #89929b; font-size: 15px; line-height: 1; }
+      .button {
+        display: flex;
+        width: 100%;
+        min-height: 32px;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 0;
+        border-radius: 6px;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 650;
+        cursor: pointer;
+        transition: filter .15s, transform .15s;
+      }
+      .button:hover { filter: brightness(1.06); }
+      .button:active { transform: translateY(1px); }
+      .button.green { background: #609844; }
+      .button.blue { background: #3564ad; }
+      .button:focus-visible { outline: 3px solid rgba(53, 100, 173, .3); outline-offset: 2px; }
+      .file-input { display: none; }
+      .status { min-height: 12px; margin: 7px 0 0; color: #6d7782; font-size: 9px; }
+
+      @media (max-width: 820px) {
+        body { padding: 12px; }
+        .dashboard { grid-template-columns: minmax(150px, .7fr) minmax(0, 1.8fr); }
+        .summary-column { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+        .summary-card { grid-row: span 2; }
+      }
+
+      @media (max-width: 620px) {
+        body { padding: 10px; }
+        .dashboard { grid-template-columns: 1fr; gap: 11px; }
+        .sidebar, .summary-column { display: grid; grid-column: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .brand { min-height: 125px; }
+        .brand-mark { width: 95px; height: 60px; }
+        .settings-card { grid-row: span 2; }
+        .help-card { grid-column: auto; }
+        .credit { align-self: start; }
+        .main-column { gap: 11px; }
+        .chart-card { height: 260px; padding: 12px 10px 8px; }
+        #projection-chart { height: 207px; }
+        .input-grid { gap: 8px; }
+        .input-card { padding: 9px 8px 7px; }
+        .input-title { font-size: 9px; }
+        .summary-column { align-items: stretch; }
+        .summary-card { grid-column: 1 / -1; grid-row: auto; }
+        .action-card { min-height: 91px; }
+      }
+
+      @media (max-width: 390px) {
+        .sidebar, .summary-column { grid-template-columns: 1fr; }
+        .settings-card { grid-row: auto; }
+        .brand { min-height: 115px; }
+        .input-grid { grid-template-columns: 1fr; }
+        .chart-card { height: 245px; }
+        #projection-chart { height: 194px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dashboard" aria-label="Campaign results calculator">
+      <aside class="sidebar" aria-label="Settings and information">
+        <header class="brand">
+          <svg class="brand-mark" viewBox="0 0 150 94" role="img" aria-label="Results Predictor">
+            <defs>
+              <linearGradient id="leafGreen" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#8ec948"/>
+                <stop offset="1" stop-color="#348848"/>
+              </linearGradient>
+              <linearGradient id="leafBlue" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#438bd1"/>
+                <stop offset="1" stop-color="#1763a5"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 47C27 20 53 10 76 18c15 5 24 16 32 29-8 13-17 24-32 29C53 84 27 74 12 47Z" fill="url(#leafGreen)"/>
+            <path d="M138 47c-15 27-41 37-64 29-15-5-24-16-32-29 8-13 17-24 32-29 23-8 49 2 64 29Z" fill="url(#leafBlue)"/>
+            <path d="M75 26c-13 0-23 9-25 20-2 12 5 23 16 26-9-5-13-15-10-24 3-10 13-16 23-13 7 2 11 8 11 14 0 8-6 14-14 14-4 0-8-2-10-6 1 9 10 15 19 12 12-4 17-18 10-29-5-9-15-14-26-14Z" fill="#fff" opacity=".97"/>
+            <path d="M76 22c17-2 32 11 32 27 0 16-14 29-30 27 14-4 22-16 18-28-3-10-11-18-20-26Z" fill="#fff" opacity=".25"/>
+          </svg>
+          <div class="brand-name">RESULTS<span>PREDICTOR</span></div>
+          <div class="brand-caption">CAMPAIGN CALCULATOR</div>
+        </header>
+
+        <section class="card settings-card" aria-label="Display settings">
+          <label class="field">
+            <span class="field-label">Language</span>
+            <select class="control" aria-label="Language">
+              <option>🇺🇸 &nbsp; English</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Time Unit</span>
+            <select class="control" id="time-unit">
+              <option>Week</option>
+              <option>Month</option>
+              <option>Quarter</option>
+              <option>Year</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Number of Periods</span>
+            <select class="control" id="period-count">
+              <option>6</option><option>8</option><option selected>12</option><option>16</option><option>24</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Currency</span>
+            <select class="control" id="currency">
+              <option value="USD" selected>$ &nbsp; USD</option>
+              <option value="EUR">€ &nbsp; EUR</option>
+              <option value="GBP">£ &nbsp; GBP</option>
+              <option value="CAD">CA$ &nbsp; CAD</option>
+              <option value="AUD">A$ &nbsp; AUD</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="card help-card">
+          <h2>Plan your campaign with confidence</h2>
+          <p>Set a revenue target and conversion rates to estimate the audience your campaign needs.</p>
+          <p>Adjust any value to see your required clients, leads, and prospects update instantly.</p>
+          <a href="#calculator">See how it works&nbsp; →</a>
+        </section>
+        <div class="card credit">Designed for your next big result.</div>
+      </aside>
+
+      <section class="main-column" id="calculator" aria-label="Calculator inputs">
+        <section class="card chart-card">
+          <div class="card-heading">
+            <h1>Metrics Over Time</h1>
+            <div class="legend" aria-label="Chart legend">
+              <span class="legend-item"><span class="legend-dot"></span>Revenue</span>
+              <span class="legend-item"><span class="legend-dot blue"></span>Required clients</span>
+            </div>
+          </div>
+          <svg id="projection-chart" viewBox="0 0 660 250" preserveAspectRatio="none" role="img" aria-label="Campaign revenue projection chart"></svg>
+        </section>
+
+        <h2 class="section-title">Revenue</h2>
+        <div class="input-grid">
+          <section class="card input-card" data-field="revenue">
+            <div class="input-card-head">
+              <label class="input-title" for="revenue-number">Target Revenue <span class="info" title="The total revenue you want your campaign to generate." aria-label="The total revenue you want your campaign to generate.">i</span></label>
+              <input class="value-input" id="revenue-number" type="number" min="0.01" max="1000000" step="100" value="39558.73" aria-label="Target revenue amount">
+            </div>
+            <input class="range" id="revenue-range" type="range" min="100" max="100000" step="100" value="39500" aria-label="Target revenue slider">
+            <div class="range-limits"><span>100</span><span>100,000</span></div>
+          </section>
+          <section class="card input-card" data-field="order-value">
+            <div class="input-card-head">
+              <label class="input-title" for="order-value-number">Average Order Value <span class="info" title="Average revenue earned from each client." aria-label="Average revenue earned from each client.">i</span></label>
+              <input class="value-input" id="order-value-number" type="number" min="0.01" max="10000" step="1" value="64.8" aria-label="Average order value">
+            </div>
+            <input class="range" id="order-value-range" type="range" min="1" max="1000" step="1" value="65" aria-label="Average order value slider">
+            <div class="range-limits"><span>1</span><span>1,000</span></div>
+          </section>
+        </div>
+
+        <h2 class="section-title">Audience Response</h2>
+        <div class="input-grid">
+          <section class="card input-card" data-field="lead-rate">
+            <div class="input-card-head">
+              <label class="input-title" for="lead-rate-number">Lead Response Rate <span class="info" title="The percentage of leads who respond and become clients." aria-label="The percentage of leads who respond and become clients.">i</span></label>
+              <input class="value-input" id="lead-rate-number" type="number" min="0.01" max="100" step="1" value="20" aria-label="Response rate from leads, percent">
+            </div>
+            <input class="range" id="lead-rate-range" type="range" min="0.01" max="100" step="0.01" value="20" aria-label="Lead response rate slider">
+            <div class="range-limits"><span>0%</span><span>100%</span></div>
+          </section>
+          <section class="card input-card" data-field="prospect-rate">
+            <div class="input-card-head">
+              <label class="input-title" for="prospect-rate-number">Prospect Response Rate <span class="info" title="The percentage of prospects who respond and become leads." aria-label="The percentage of prospects who respond and become leads.">i</span></label>
+              <input class="value-input" id="prospect-rate-number" type="number" min="0.01" max="100" step="1" value="20" aria-label="Response rate from prospects, percent">
+            </div>
+            <input class="range" id="prospect-rate-range" type="range" min="0.01" max="100" step="0.01" value="20" aria-label="Prospect response rate slider">
+            <div class="range-limits"><span>0%</span><span>100%</span></div>
+          </section>
+        </div>
+
+        <h2 class="section-title">Expenses</h2>
+        <div class="input-grid">
+          <section class="card input-card" data-field="churn-rate">
+            <div class="input-card-head">
+              <label class="input-title" for="churn-rate-number">Customer Churn Rate <span class="info" title="Churn per selected time period; average retention is calculated as one divided by this rate." aria-label="Churn per selected time period; average retention is calculated as one divided by this rate.">i</span></label>
+              <input class="value-input" id="churn-rate-number" type="number" min="0" max="1" step="0.01" value="0.02" aria-label="Customer churn rate">
+            </div>
+            <input class="range" id="churn-rate-range" type="range" min="0" max="1" step="0.01" value="0.02" aria-label="Customer churn rate slider">
+            <div class="range-limits"><span>0</span><span>1</span></div>
+          </section>
+          <section class="card input-card" data-field="variable-cost">
+            <div class="input-card-head">
+              <label class="input-title" for="variable-cost-number">Variable Cost <span class="info" title="Variable cost per required client." aria-label="Variable cost per required client.">i</span></label>
+              <input class="value-input" id="variable-cost-number" type="number" min="0" max="1000" step="0.1" value="10.8" aria-label="Variable cost per client">
+            </div>
+            <input class="range" id="variable-cost-range" type="range" min="0" max="1000" step="0.1" value="10.8" aria-label="Variable cost slider">
+            <div class="range-limits"><span>0</span><span>1,000</span></div>
+          </section>
+          <section class="card input-card" data-field="fixed-cost">
+            <div class="input-card-head">
+              <label class="input-title" for="fixed-cost-number">Fixed Costs <span class="info" title="Fixed cost for each selected time period." aria-label="Fixed cost for each selected time period.">i</span></label>
+              <input class="value-input" id="fixed-cost-number" type="number" min="0" max="1000" step="1" value="175" aria-label="Fixed cost per period">
+            </div>
+            <input class="range" id="fixed-cost-range" type="range" min="0" max="1000" step="1" value="175" aria-label="Fixed costs slider">
+            <div class="range-limits"><span>0</span><span>1,000</span></div>
+          </section>
+          <section class="card input-card" data-field="starting-cost">
+            <div class="input-card-head">
+              <label class="input-title" for="starting-cost-number">Starting Cost <span class="info" title="One-time cost to start the campaign." aria-label="One-time cost to start the campaign.">i</span></label>
+              <input class="value-input" id="starting-cost-number" type="number" min="0" max="1000" step="1" value="0" aria-label="Starting cost">
+            </div>
+            <input class="range" id="starting-cost-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Starting cost slider">
+            <div class="range-limits"><span>0</span><span>1,000</span></div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="summary-column" aria-label="Campaign summary and data actions">
+        <section class="card summary-card">
+          <h2>Campaign Summary</h2>
+          <p class="summary-caption" id="summary-caption">Your campaign target at a glance</p>
+          <div class="summary-divider"></div>
+          <div class="summary-period" id="summary-period">At week #12:</div>
+          <div class="summary-row"><span>Clients</span><output id="clients-output"></output></div>
+          <div class="summary-row"><span>Leads</span><output id="leads-output"></output></div>
+          <div class="summary-row"><span>Prospects</span><output id="prospects-output"></output></div>
+          <div class="summary-row"><span>Revenue</span><output id="summary-revenue" class="green"></output></div>
+          <div class="summary-row"><span>Expenses</span><output id="summary-expenses"></output></div>
+          <div class="result-box">
+            <div class="result-label">Total Profit</div>
+            <output class="result-value" id="profit-output"></output>
+          </div>
+          <div class="result-box">
+            <div class="result-label">Average Retention</div>
+            <output class="result-value" id="retention-output"></output>
+          </div>
+          <div class="result-box">
+            <div class="result-label">Return on Investment</div>
+            <output class="result-value" id="roi-output"></output>
+          </div>
+          <p class="formula-note">Expenses = variable cost × clients + fixed costs × periods + starting cost. Round up to plan for whole people.</p>
+        </section>
+
+        <section class="card action-card">
+          <div class="action-title">Export Data <span class="action-icon" aria-hidden="true">↓</span></div>
+          <button class="button green" id="download-csv" type="button"><span aria-hidden="true">⇩</span> Download CSV</button>
+          <p class="status" id="export-status" aria-live="polite"></p>
+        </section>
+
+        <section class="card action-card">
+          <div class="action-title">Load Data <span class="action-icon" aria-hidden="true">↑</span></div>
+          <button class="button blue" id="load-csv" type="button"><span aria-hidden="true">⇧</span> Load CSV</button>
+          <input class="file-input" id="csv-file" type="file" accept=".csv,text/csv">
+          <p class="status" id="import-status" aria-live="polite"></p>
+        </section>
+      </aside>
+    </main>
+    <script src="calculator.js"></script>
+  </body>
+</html>
